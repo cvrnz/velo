@@ -1,17 +1,21 @@
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { invoke } from "@tauri-apps/api/core";
 import { getUnreadInboxCount } from "./db/threads";
+import { useUIStore } from "@/stores/uiStore";
 
 let lastCount = -1;
 
 export async function updateBadgeCount(): Promise<void> {
   try {
     const count = await getUnreadInboxCount();
-    if (count === lastCount) return;
-    lastCount = count;
+    const showBadge = useUIStore.getState().showBadge;
+    // -2 stands for "badge hidden", so turning it back on redraws the count
+    const key = showBadge ? count : -2;
+    if (key === lastCount) return;
+    lastCount = key;
 
     try {
-      await getCurrentWindow().setBadgeCount(count > 0 ? count : undefined);
+      await getCurrentWindow().setBadgeCount(showBadge && count > 0 ? count : undefined);
     } catch {
       // badge count may not be supported on all platforms
     }

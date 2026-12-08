@@ -4,6 +4,7 @@ import { useUIStore } from "@/stores/uiStore";
 import { navigateToLabel, navigateToSettings } from "@/router/navigate";
 import { useAccountStore } from "@/stores/accountStore";
 import { getSetting, setSetting, getSecureSetting, setSecureSetting } from "@/services/db/settings";
+import { updateBadgeCount } from "@/services/badgeManager";
 import { PROVIDER_MODELS } from "@/services/ai/types";
 import { deleteAccount } from "@/services/db/accounts";
 import { removeClient, reauthorizeAccount } from "@/services/gmail/tokenManager";
@@ -97,6 +98,8 @@ export function SettingsPage() {
   const reduceMotion = useUIStore((s) => s.reduceMotion);
   const darkEmails = useUIStore((s) => s.darkEmails);
   const setDarkEmails = useUIStore((s) => s.setDarkEmails);
+  const showBadge = useUIStore((s) => s.showBadge);
+  const setShowBadge = useUIStore((s) => s.setShowBadge);
   const setReduceMotion = useUIStore((s) => s.setReduceMotion);
   const accounts = useAccountStore((s) => s.accounts);
   const removeAccountFromStore = useAccountStore((s) => s.removeAccount);
@@ -628,6 +631,15 @@ export function SettingsPage() {
                       label="Enable notifications"
                       checked={notificationsEnabled}
                       onToggle={handleNotificationsToggle}
+                    />
+                    <ToggleRow
+                      label="Unread count on app icon"
+                      description="Show the number of unread inbox emails as a badge on the app icon"
+                      checked={showBadge}
+                      onToggle={() => {
+                        setShowBadge(!showBadge);
+                        updateBadgeCount();
+                      }}
                     />
                     <ToggleRow
                       label="Smart notifications"

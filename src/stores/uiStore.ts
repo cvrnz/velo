@@ -34,6 +34,7 @@ interface UIState {
   sidebarNavConfig: SidebarNavItem[] | null;
   reduceMotion: boolean;
   darkEmails: boolean;
+  showBadge: boolean;
   isOnline: boolean;
   pendingOpsCount: number;
   isSyncingFolder: string | null;
@@ -58,6 +59,7 @@ interface UIState {
   restoreSidebarNavConfig: (config: SidebarNavItem[]) => void;
   setReduceMotion: (reduce: boolean) => void;
   setDarkEmails: (enabled: boolean) => void;
+  setShowBadge: (enabled: boolean) => void;
   setOnline: (online: boolean) => void;
   setPendingOpsCount: (count: number) => void;
   setSyncingFolder: (folder: string | null) => void;
@@ -81,6 +83,7 @@ export const useUIStore = create<UIState>((set) => ({
   sidebarNavConfig: null,
   reduceMotion: false,
   darkEmails: true,
+  showBadge: true,
   isOnline: true,
   pendingOpsCount: 0,
   isSyncingFolder: null,
@@ -159,6 +162,10 @@ export const useUIStore = create<UIState>((set) => ({
   setDarkEmails: (darkEmails) => {
     setSetting("dark_emails", String(darkEmails)).catch(() => {});
     set({ darkEmails });
+  },
+  setShowBadge: (showBadge) => {
+    setSetting("show_badge", String(showBadge)).catch(() => {});
+    set({ showBadge });
   },
   setOnline: (isOnline) => set({ isOnline }),
   setPendingOpsCount: (pendingOpsCount) => set({ pendingOpsCount }),

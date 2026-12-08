@@ -253,6 +253,11 @@ export default function App() {
           ui.setDarkEmails(false);
         }
 
+        // Restore the unread count on the app icon (on unless turned off)
+        if ((await getSetting("show_badge")) === "false") {
+          ui.setShowBadge(false);
+        }
+
         // Restore send and archive
         const savedSendArchive = await getSetting("send_and_archive");
         if (savedSendArchive === "true") {
