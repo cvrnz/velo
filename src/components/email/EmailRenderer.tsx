@@ -1,9 +1,10 @@
 import { useRef, useCallback, useLayoutEffect, useMemo, useState, useEffect } from "react";
-import { ImageOff } from "lucide-react";
+import { ImageOff, Moon, Sun } from "lucide-react";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { stripRemoteImages, hasBlockedImages } from "@/utils/imageBlocker";
 import { addToAllowlist } from "@/services/db/imageAllowlist";
 import { escapeHtml, sanitizeHtml } from "@/utils/sanitize";
+import { darkenEmailDocument } from "@/utils/emailDarkMode";
 import { useUIStore } from "@/stores/uiStore";
 import type { DbAttachment } from "@/services/db/attachments";
 
@@ -33,10 +34,14 @@ export function EmailRenderer({
   const rafRef = useRef<number>(0);
   const [overrideShow, setOverrideShow] = useState(false);
   const [cidMap, setCidMap] = useState<Map<string, string>>(new Map());
+  // Per-email "show original colors", and whether recoloring actually happened
+  const [showOriginal, setShowOriginal] = useState(false);
+  const [recolored, setRecolored] = useState(false);
 
   const theme = useUIStore((s) => s.theme);
   const isDark = theme === "dark"
     || (theme === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+  const darkEmails = useUIStore((s) => s.darkEmails);
 
   const shouldBlock = blockImages && !senderAllowlisted && !overrideShow;
 
@@ -129,7 +134,10 @@ export function EmailRenderer({
     // Plain text: blend with app theme (dark text on light bg, light text on dark bg)
     // HTML emails: always render on a light background since senders design for white/light
     const plainTextDark = isDark && isPlainText;
-    const htmlDark = isDark && !isPlainText;
+    // HTML emails in dark mode get recolored (below) unless turned off; then
+    // they sit on the app's own background instead of a light card
+    const darken = isDark && !isPlainText && darkEmails && !showOriginal;
+    const htmlDark = isDark && !isPlainText && !darken;
     doc.write(`<!DOCTYPE html>
 <html>
 <head>
@@ -161,6 +169,9 @@ export function EmailRenderer({
 <body>${bodyHtml}</body>
 </html>`);
     doc.close();
+
+    // An email that's dark already is kept as designed, on the app background
+    setRecolored(darken && darkenEmailDocument(doc));
 
     // Calculate and set height synchronously before paint
     const applyHeight = () => {
@@ -198,7 +209,7 @@ export function EmailRenderer({
       observerRef.current?.disconnect();
       cancelAnimationFrame(rafRef.current);
     };
-  }, [bodyHtml, isDark, isPlainText]);
+  }, [bodyHtml, isDark, isPlainText, darkEmails, showOriginal]);
 
   const handleLoadImages = useCallback(() => {
     setOverrideShow(true);
@@ -211,8 +222,19 @@ export function EmailRenderer({
     setOverrideShow(true);
   }, [accountId, senderAddress]);
 
+  const canToggleColors = isDark && !isPlainText && darkEmails && (recolored || showOriginal);
+
   return (
-    <div>
+    <div className="relative group">
+      {canToggleColors && (
+        <button
+          onClick={() => setShowOriginal((v) => !v)}
+          title={showOriginal ? "Show in dark mode" : "Show original colors"}
+          className="absolute top-1 right-1 z-10 p-1.5 rounded-md bg-bg-tertiary/80 text-text-secondary hover:text-text-primary opacity-0 group-hover:opacity-100 transition-opacity"
+        >
+          {showOriginal ? <Moon size={14} /> : <Sun size={14} />}
+        </button>
+      )}
       {blocked && (
         <div className="flex items-center gap-2 px-3 py-2 mb-2 text-xs bg-bg-tertiary rounded-md border border-border-secondary">
           <ImageOff size={14} className="text-text-tertiary shrink-0" />
@@ -238,7 +260,7 @@ export function EmailRenderer({
       <iframe
         ref={iframeRef}
         sandbox="allow-same-origin"
-        className={`w-full border-0 ${isDark && !isPlainText ? "rounded-md" : ""}`}
+        className={`w-full border-0 ${isDark && !isPlainText && !recolored ? "rounded-md" : ""}`}
         style={{ overflow: "hidden" }}
         title="Email content"
       />

@@ -247,6 +247,12 @@ export default function App() {
           ui.setMarkAsReadBehavior(savedMarkRead);
         }
 
+        // Restore dark mode for emails (on unless turned off)
+        const savedDarkEmails = await getSetting("dark_emails");
+        if (savedDarkEmails === "false") {
+          ui.setDarkEmails(false);
+        }
+
         // Restore send and archive
         const savedSendArchive = await getSetting("send_and_archive");
         if (savedSendArchive === "true") {

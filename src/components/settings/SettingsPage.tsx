@@ -95,6 +95,8 @@ export function SettingsPage() {
   const inboxViewMode = useUIStore((s) => s.inboxViewMode);
   const setInboxViewMode = useUIStore((s) => s.setInboxViewMode);
   const reduceMotion = useUIStore((s) => s.reduceMotion);
+  const darkEmails = useUIStore((s) => s.darkEmails);
+  const setDarkEmails = useUIStore((s) => s.setDarkEmails);
   const setReduceMotion = useUIStore((s) => s.setReduceMotion);
   const accounts = useAccountStore((s) => s.accounts);
   const removeAccountFromStore = useAccountStore((s) => s.removeAccount);
@@ -510,6 +512,12 @@ export function SettingsPage() {
                       description="Disable animated background effects (fixes flickering on some GPUs)"
                       checked={reduceMotion}
                       onToggle={() => setReduceMotion(!reduceMotion)}
+                    />
+                    <ToggleRow
+                      label="Dark mode for emails"
+                      description="In dark mode, recolor light HTML emails dark (emails that are already dark are left alone)"
+                      checked={darkEmails}
+                      onToggle={() => setDarkEmails(!darkEmails)}
                     />
                   </Section>
 
