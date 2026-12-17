@@ -22,6 +22,35 @@ fn close_splashscreen(app: tauri::AppHandle) {
     }
 }
 
+/// Settings → Appearance → Glass, as in my hub apps: the main window and web view are see-through
+/// (the page paints a see-through background) and macOS blurs what's behind with the same dark
+/// material (HudWindow). Off, the window is solid; it's created transparent so Glass can be turned on.
+fn apply_glass(w: &tauri::WebviewWindow, glass: bool) -> tauri::Result<()> {
+    use tauri::window::Color;
+    #[cfg(target_os = "macos")]
+    {
+        use tauri::window::{Effect, EffectState, EffectsBuilder};
+        let effects = glass.then(|| {
+            EffectsBuilder::new()
+                .effect(Effect::HudWindow)
+                .state(EffectState::Active)
+                .build()
+        });
+        w.set_effects(effects)?;
+    }
+    w.set_background_color(Some(if glass {
+        Color(0, 0, 0, 0)
+    } else {
+        Color(0x18, 0x18, 0x18, 0xff)
+    }))
+}
+
+#[tauri::command]
+fn set_glass(app: tauri::AppHandle, glass: bool) -> Result<(), String> {
+    let w = app.get_webview_window("main").ok_or("no window")?;
+    apply_glass(&w, glass).map_err(|e| e.to_string())
+}
+
 #[tauri::command]
 fn set_tray_tooltip(app: tauri::AppHandle, tooltip: String) -> Result<(), String> {
     #[cfg(not(target_os = "linux"))]
@@ -93,6 +122,7 @@ pub fn run() {
             set_tray_tooltip,
             close_splashscreen,
             open_devtools,
+            set_glass,
             commands::imap_test_connection,
             commands::imap_list_folders,
             commands::imap_fetch_messages,
@@ -221,6 +251,12 @@ pub fn run() {
                         std::thread::park();
                     }
                 });
+            }
+
+            // The window is made transparent so Glass can be turned on; it stays solid until the
+            // page asks for Glass (the setting lives in the page).
+            if let Some(window) = app.get_webview_window("main") {
+                apply_glass(&window, false)?;
             }
 
             // On Windows/Linux, remove decorations for custom titlebar.

@@ -99,6 +99,8 @@ export default function App() {
   const fontScale = useUIStore((s) => s.fontScale);
   const colorTheme = useUIStore((s) => s.colorTheme);
   const reduceMotion = useUIStore((s) => s.reduceMotion);
+  const glass = useUIStore((s) => s.glass);
+  const glassOpacity = useUIStore((s) => s.glassOpacity);
   const sidebarCollapsed = useUIStore((s) => s.sidebarCollapsed);
   const [showAddAccount, setShowAddAccount] = useState(false);
   const [initialized, setInitialized] = useState(false);
@@ -252,6 +254,14 @@ export default function App() {
         if (savedDarkEmails === "false") {
           ui.setDarkEmails(false);
         }
+
+        // Restore Glass (set straight on the store: no need to write the setting back)
+        const savedGlass = await getSetting("glass");
+        const savedGlassOpacity = Number(await getSetting("glass_opacity"));
+        useUIStore.setState({
+          glass: savedGlass === "true",
+          ...(savedGlassOpacity > 0 && savedGlassOpacity <= 1 ? { glassOpacity: savedGlassOpacity } : {}),
+        });
 
         // Restore the unread count on the app icon (on unless turned off)
         if ((await getSetting("show_badge")) === "false") {
@@ -462,6 +472,19 @@ export default function App() {
     root.classList.add(`font-scale-${fontScale}`);
   }, [fontScale]);
 
+  // Glass: the window is see-through and macOS blurs the desktop behind it; the page keeps a tint
+  // of its background (--glass). The window starts solid, so it's only told once Glass is on.
+  const glassSentRef = useRef(false);
+  useEffect(() => {
+    const root = document.documentElement;
+    root.toggleAttribute("data-glass", glass);
+    root.style.setProperty("--glass", `${Math.round(glassOpacity * 100)}%`);
+    if (glass || glassSentRef.current) {
+      glassSentRef.current = true;
+      invoke("set_glass", { glass }).catch(() => {});
+    }
+  }, [glass, glassOpacity]);
+
   // Sync reduce-motion class to <html> element
   useEffect(() => {
     const root = document.documentElement;
@@ -553,14 +576,6 @@ export default function App() {
   return (
     <div className="flex flex-col h-screen overflow-hidden text-text-primary">
       <OfflineBanner />
-      {/* Animated gradient blobs for glassmorphism effect */}
-      <div className="animated-bg" aria-hidden="true">
-        <div className="blob" />
-        <div className="blob" />
-        <div className="blob" />
-        <div className="blob" />
-        <div className="blob" />
-      </div>
       <TitleBar />
       <div className="flex flex-1 min-w-0 overflow-hidden">
         <DndProvider>

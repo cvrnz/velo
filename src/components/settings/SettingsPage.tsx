@@ -98,6 +98,10 @@ export function SettingsPage() {
   const reduceMotion = useUIStore((s) => s.reduceMotion);
   const darkEmails = useUIStore((s) => s.darkEmails);
   const setDarkEmails = useUIStore((s) => s.setDarkEmails);
+  const glass = useUIStore((s) => s.glass);
+  const setGlass = useUIStore((s) => s.setGlass);
+  const glassOpacity = useUIStore((s) => s.glassOpacity);
+  const setGlassOpacity = useUIStore((s) => s.setGlassOpacity);
   const showBadge = useUIStore((s) => s.showBadge);
   const setShowBadge = useUIStore((s) => s.setShowBadge);
   const setReduceMotion = useUIStore((s) => s.setReduceMotion);
@@ -361,7 +365,7 @@ export function SettingsPage() {
   const activeTabDef = tabs.find((t) => t.id === activeTab);
 
   return (
-    <div className="flex-1 flex flex-col min-w-0 overflow-hidden bg-bg-primary/50">
+    <div className="flex-1 flex flex-col min-w-0 overflow-hidden bg-bg-primary/50 app-surface">
       {/* Header */}
       <div className="flex items-center gap-3 px-5 py-3 border-b border-border-primary shrink-0 bg-bg-primary/60 backdrop-blur-sm">
         <button
@@ -429,6 +433,25 @@ export function SettingsPage() {
                         <option value="dark">Dark</option>
                       </select>
                     </SettingRow>
+                    <ToggleRow
+                      label="Glass"
+                      description="The window lets a blurred view of the desktop through its background"
+                      checked={glass}
+                      onToggle={() => setGlass(!glass)}
+                    />
+                    {glass && (
+                      <SettingRow label="Glass strength">
+                        <select
+                          value={glassOpacity}
+                          onChange={(e) => setGlassOpacity(Number(e.target.value))}
+                          className="w-48 bg-bg-tertiary text-text-primary text-sm px-3 py-1.5 rounded-md border border-border-primary focus:border-accent outline-none"
+                        >
+                          <option value={0.9}>Light</option>
+                          <option value={0.8}>Normal</option>
+                          <option value={0.65}>Strong</option>
+                        </select>
+                      </SettingRow>
+                    )}
                     <SettingRow label="Reading pane">
                       <select
                         value={readingPanePosition}

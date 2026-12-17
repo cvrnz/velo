@@ -34,6 +34,10 @@ interface UIState {
   sidebarNavConfig: SidebarNavItem[] | null;
   reduceMotion: boolean;
   darkEmails: boolean;
+  /** Glass: the window lets a blurred view of the desktop through (as in my hub apps). */
+  glass: boolean;
+  /** How solid the background stays with Glass on, 0 to 1. */
+  glassOpacity: number;
   showBadge: boolean;
   isOnline: boolean;
   pendingOpsCount: number;
@@ -59,6 +63,8 @@ interface UIState {
   restoreSidebarNavConfig: (config: SidebarNavItem[]) => void;
   setReduceMotion: (reduce: boolean) => void;
   setDarkEmails: (enabled: boolean) => void;
+  setGlass: (enabled: boolean) => void;
+  setGlassOpacity: (opacity: number) => void;
   setShowBadge: (enabled: boolean) => void;
   setOnline: (online: boolean) => void;
   setPendingOpsCount: (count: number) => void;
@@ -83,6 +89,8 @@ export const useUIStore = create<UIState>((set) => ({
   sidebarNavConfig: null,
   reduceMotion: false,
   darkEmails: true,
+  glass: false,
+  glassOpacity: 0.8,
   showBadge: true,
   isOnline: true,
   pendingOpsCount: 0,
@@ -162,6 +170,14 @@ export const useUIStore = create<UIState>((set) => ({
   setDarkEmails: (darkEmails) => {
     setSetting("dark_emails", String(darkEmails)).catch(() => {});
     set({ darkEmails });
+  },
+  setGlass: (glass) => {
+    setSetting("glass", String(glass)).catch(() => {});
+    set({ glass });
+  },
+  setGlassOpacity: (glassOpacity) => {
+    setSetting("glass_opacity", String(glassOpacity)).catch(() => {});
+    set({ glassOpacity });
   },
   setShowBadge: (showBadge) => {
     setSetting("show_badge", String(showBadge)).catch(() => {});
